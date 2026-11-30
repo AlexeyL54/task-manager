@@ -7,6 +7,11 @@ class AppError(Exception):
     details = "Internal server error!"
 
 
+class FetchFromDatabaseFailed(AppError):
+    status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+    details = "Could't fetch data from database!"
+
+
 class TaskNotFound(AppError):
     status_code = status.HTTP_404_NOT_FOUND
     details = "Task with provided id not found!"
