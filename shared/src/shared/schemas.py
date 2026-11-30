@@ -1,8 +1,12 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from datetime import datetime, date
 
 
 class TaskGet(BaseModel):
+    """Схема получения и передачи данных задачи."""
+
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
     description: str | None = None
@@ -13,5 +17,9 @@ class TaskGet(BaseModel):
 
 
 class ReplyGet(BaseModel):
+    """Схема отчёта о количестве задач по статусам."""
+
+    model_config = ConfigDict(from_attributes=True)
+
     status_name: str
     amount: int
