@@ -37,6 +37,11 @@ class ReplyConnectionTimeout(AppError):
     details = "Reply service didn't answer before timeout!"
 
 
+class ReplyReadError(AppError):
+    status_code = status.HTTP_408_REQUEST_TIMEOUT
+    details = "Timed out while waiting for data!"
+
+
 class ReplyError(AppError):
     status_code = status.HTTP_502_BAD_GATEWAY
     details = "Reply service returned error!"
@@ -52,5 +57,5 @@ async def exception_handler(request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content={"details": exc.details})
 
 
-async def register_exception_handler(app: FastAPI) -> None:
+def register_exception_handler(app: FastAPI) -> None:
     app.add_exception_handler(AppError, exception_handler)
