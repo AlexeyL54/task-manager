@@ -6,7 +6,7 @@ from shared.schemas import TaskGet
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from errors import CategoryNotFound, FetchFromDatabaseFailed, TaskNotFound
+from errors import CategoryNotFound, FetchFromDatabaseFailed, TaskNotFound, CategoryInUse
 from schemas import (
     CategoryCreate,
     CategoryGet,
@@ -62,6 +62,23 @@ class Repository:
             raise FetchFromDatabaseFailed
 
         return [StatusGet.model_validate(status) for status in statuses]
+
+    async def category_has_tasks(self, category_id: int) -> bool:
+        """Проверить, есть ли задачи, которые ссылаются на категорию
+        
+        Args:
+            category_id (int): ID категории
+
+        Returns:
+            bool: True, если есть, иначе False
+        """
+        stmt = (
+            select(Tasks.id)
+            .where(Tasks.category_id == category_id)
+            .limit(1)
+        )
+        result = await self.session.scalar(stmt)
+        return result is not None
 
     async def create_task(self, data: TaskCreate) -> int:
         """Создать задачу.
@@ -195,6 +212,9 @@ class Repository:
 
         if category is None:
             raise CategoryNotFound
+
+        if await self.category_has_tasks(category_id):
+            raise CategoryInUse
 
         await self.session.delete(category)
         await self.session.commit()
