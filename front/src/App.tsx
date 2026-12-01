@@ -1,120 +1,93 @@
 import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
 import './App.css'
 
+import { ThemeProvider } from "@/components/theme-provider"
+import { AppKanban } from '@/components/kanban'
+import type { Task } from '@/components/kanban'
+import { ModeToggle } from './components/mode_toggle'
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [columns, setColumns] = useState<Record<string, Task[]>>({
+    backlog: [
+      {
+        id: "1",
+        title: "Add authentication",
+        priority: "high",
+        description:
+          "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+        dueDate: "Jan 10, 2025",
+      },
+      {
+        id: "2",
+        title: "Create API endpoints",
+        priority: "medium",
+        description:
+          "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+        dueDate: "Jan 15, 2025",
+      },
+      {
+        id: "3",
+        title: "Write documentation",
+        priority: "low",
+        description:
+          "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+        dueDate: "Jan 20, 2025",
+      },
+    ],
+    inProgress: [
+      {
+        id: "4",
+        title: "Design system updates",
+        priority: "high",
+        description:
+          "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+        dueDate: "Aug 25, 2025",
+      },
+      {
+        id: "5",
+        title: "Implement dark mode",
+        priority: "medium",
+        description:
+          "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+        dueDate: "Aug 25, 2025",
+      },
+    ],
+    done: [
+      {
+        id: "7",
+        title: "Setup project",
+        priority: "high",
+        description:
+          "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
+        dueDate: "Sep 25, 2025",
+      },
+      {
+        id: "8",
+        title: "Initial commit",
+        priority: "low",
+        description:
+          "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+        dueDate: "Sep 20, 2025",
+      },
+    ],
+  })
+
+  /*function groupTasksByStatus(tasks: TaskGet[]): Record<string, TaskGet[]> {
+    return tasks.reduce<Record<string, TaskGet[]>>((acc, task) => {
+      (acc[task.status] ??= []).push(task);
+      return acc;
+    }, {});
+  }*/
+
 
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
+      <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
+          <ModeToggle />
+          <AppKanban data={columns} />
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      </ThemeProvider>
     </>
   )
 }
