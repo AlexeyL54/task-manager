@@ -7,7 +7,14 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from errors import CategoryNotFound, FetchFromDatabaseFailed, TaskNotFound
-from schemas import CategoryCreate, CategoryGet, CategoryUpdate, StatusGet, TaskCreate, TaskUpdate
+from schemas import (
+    CategoryCreate,
+    CategoryGet,
+    CategoryUpdate,
+    StatusGet,
+    TaskCreate,
+    TaskUpdate,
+)
 
 
 class Repository:
@@ -28,7 +35,6 @@ class Repository:
 
         return [TaskGet.model_validate(task) for task in tasks]
 
-
     async def get_categories(self) -> list[CategoryGet]:
         """Получить все категории, отсортированные по ID.
 
@@ -42,7 +48,6 @@ class Repository:
             raise FetchFromDatabaseFailed
 
         return [CategoryGet.model_validate(category) for category in categories]
-
 
     async def get_statuses(self) -> list[StatusGet]:
         """Получить все доступные статусы.
@@ -58,7 +63,6 @@ class Repository:
 
         return [StatusGet.model_validate(status) for status in statuses]
 
-
     async def create_task(self, data: TaskCreate) -> int:
         """Создать задачу.
 
@@ -69,11 +73,11 @@ class Repository:
             int: ID созданной задачи.
         """
         new_task = Tasks(
-                name=data.name,
-                description=data.description,
-                category_id=data.category_id,
-                created_at=datetime.now(),
-                deadline=data.deadline
+            name=data.name,
+            description=data.description,
+            category_id=data.category_id,
+            created_at=datetime.now(),
+            deadline=data.deadline,
         )
 
         self.session.add(new_task)
@@ -82,7 +86,6 @@ class Repository:
         await self.session.commit()
 
         return new_task_id
-
 
     async def create_category(self, data: CategoryCreate) -> int:
         """Создать категорию.
@@ -93,10 +96,7 @@ class Repository:
         Returns:
             int: ID созданной категории.
         """
-        new_category = Categories(
-                name=data.name,
-                description=data.description
-        )
+        new_category = Categories(name=data.name, description=data.description)
 
         self.session.add(new_category)
         await self.session.flush()
@@ -104,7 +104,6 @@ class Repository:
         await self.session.commit()
 
         return new_category_id
-
 
     async def update_task(self, data: TaskUpdate, task_id: int) -> None:
         """Обновить задачу по ID.
@@ -118,10 +117,10 @@ class Repository:
         """
         values = data.model_dump(exclude_unset=True, exclude={"id"})
         stmt = (
-                update(Tasks)
-                .where(Tasks.id == task_id)
-                .values(**values)
-                .returning(Tasks.id)
+            update(Tasks)
+            .where(Tasks.id == task_id)
+            .values(**values)
+            .returning(Tasks.id)
         )
         result = await self.session.execute(stmt)
 
@@ -129,7 +128,6 @@ class Repository:
             raise TaskNotFound
 
         await self.session.commit()
-
 
     async def update_category(self, data: CategoryUpdate, category_id: int) -> None:
         """Обновить категорию по ID.
@@ -143,18 +141,17 @@ class Repository:
         """
         values = data.model_dump(exclude_unset=True, exclude={"id"})
         stmt = (
-                update(Categories)
-                .where(Categories.id == category_id)
-                .values(**values)
-                .returning(Categories.id)
-                )
+            update(Categories)
+            .where(Categories.id == category_id)
+            .values(**values)
+            .returning(Categories.id)
+        )
         result = await self.session.execute(stmt)
 
         if result.scalar_one_or_none() is None:
             raise CategoryNotFound
 
         await self.session.commit()
-
 
     async def delete_task(self, task_id: int) -> None:
         """Удалить задачу по ID.
@@ -173,8 +170,7 @@ class Repository:
         await self.session.delete(task)
         await self.session.commit()
 
-
-    async def clear_tasks(self) -> int:
+    async def delete_all_tasks(self) -> int:
         """Удалить все задачи.
 
         Returns:
@@ -185,7 +181,6 @@ class Repository:
         deleted_tasks_ids = result.scalars().all()
         await self.session.commit()
         return len(deleted_tasks_ids)
-
 
     async def delete_category(self, category_id: int) -> None:
         """Удалить категорию по ID.
