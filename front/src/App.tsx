@@ -5,6 +5,14 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { AppKanban } from '@/components/kanban'
 import type { Task } from '@/components/kanban'
 import { ModeToggle } from './components/mode_toggle'
+import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
+import { ListFilter } from 'lucide-react'
+
+export function InputBasic() {
+  return <Input placeholder="Enter text" />
+}
+
 
 function App() {
   const [columns, setColumns] = useState<Record<string, Task[]>>({
@@ -83,9 +91,19 @@ function App() {
   return (
     <>
       <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-        <div>
-          <ModeToggle />
-          <AppKanban data={columns} />
+        <div className="px-4 ...">
+          <div className="pt-4 ...">
+            <div className="flex justify-end">
+              <Input placeholder="Type to search..." className="mx-84 ..." />
+              <Button variant="outline" size="icon">
+                <ListFilter />
+              </Button>
+              <ModeToggle />
+            </div>
+            <div className="pt-4 ...">
+              <AppKanban data={columns} />
+            </div>
+          </div>
         </div>
       </ThemeProvider>
     </>

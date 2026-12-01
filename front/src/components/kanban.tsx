@@ -14,7 +14,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
-import { GripVerticalIcon } from "lucide-react"
+import { EllipsisVertical, GripVerticalIcon } from "lucide-react"
 
 export interface Task {
   id: string
@@ -60,6 +60,9 @@ function TaskCard({ task, asHandle, isOverlay, ...props }: TaskCardProps) {
           >
             {task.priority}
           </Badge>
+          <Button variant="outline" size="icon">
+            <EllipsisVertical />
+          </Button>
         </div>
         <div className="text-muted-foreground flex items-center justify-between text-xs">
           {task.description}
