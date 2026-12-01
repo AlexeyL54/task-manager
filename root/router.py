@@ -1,7 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
-from pydantic import Field
+from fastapi import APIRouter, Depends, Path, status
 from shared.schemas import ReplyGet, TaskGet
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -112,9 +111,9 @@ async def create_category(category: CategoryCreate, session: SessionDep) -> int:
     return await repo.create_category(category)
 
 
-@router.patch("/tasks/update/{task_id}")
+@router.patch("/tasks/update/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def update_task(
-    task_id: Annotated[int, Field(gt=0)],
+    task_id: Annotated[int, Path(gt=0)],
     data: TaskUpdate,
     session: SessionDep,
 ) -> None:
@@ -133,9 +132,11 @@ async def update_task(
     request_sync()
 
 
-@router.patch("/categories/update/{category_id}")
+@router.patch(
+    "/categories/update/{category_id}", status_code=status.HTTP_204_NO_CONTENT
+)
 async def update_category(
-    category_id: Annotated[int, Field(gt=0)],
+    category_id: Annotated[int, Path(gt=0)],
     data: CategoryUpdate,
     session: SessionDep,
 ) -> None:
@@ -151,11 +152,12 @@ async def update_category(
     """
     repo = Repository(session)
     await repo.update_category(category_id=category_id, data=data)
+    request_sync()
 
 
-@router.delete("/tasks/delete/{task_id}")
+@router.delete("/tasks/delete/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_task(
-    task_id: Annotated[int, Field(gt=0)],
+    task_id: Annotated[int, Path(gt=0)],
     session: SessionDep,
 ) -> None:
     """Удалить задачу и запросить обновление отчёта.
@@ -188,9 +190,11 @@ async def delete_all_tasks(session: SessionDep) -> int:
     return deleted_total
 
 
-@router.delete("/categories/delete/{category_id}")
+@router.delete(
+    "/categories/delete/{category_id}", status_code=status.HTTP_204_NO_CONTENT
+)
 async def delete_category(
-    category_id: Annotated[int, Field(gt=0)],
+    category_id: Annotated[int, Path(gt=0)],
     session: SessionDep,
 ) -> None:
     """Удалить категорию вместе со связанными задачами.
