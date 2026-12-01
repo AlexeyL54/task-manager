@@ -32,6 +32,11 @@ class CategoryAlreadyExists(AppError):
     details = "Category with provided name already exists!"
 
 
+class CategoryInUse(AppError):
+    status_code = status.HTTP_409_CONFLICT,
+    details = "Category is used by existing tasks!"
+
+
 class ReplyConnectionTimeout(AppError):
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     details = "Reply service didn't answer before timeout!"
