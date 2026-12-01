@@ -39,7 +39,12 @@ class ReplyConnectionTimeout(AppError):
 
 class ReplyReadError(AppError):
     status_code = status.HTTP_408_REQUEST_TIMEOUT
-    details = "Timed out while waiting for data!"
+    details = "Timedout while waiting for data!"
+
+
+class ReplyWriteError(AppError):
+    status_code = status.HTTP_408_REQUEST_TIMEOUT
+    details = "Timeout while sending data!"
 
 
 class ReplyError(AppError):
