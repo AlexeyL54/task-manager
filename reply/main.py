@@ -1,5 +1,13 @@
+from fastapi import FastAPI
+
+from router import router as app_router
+
+app = FastAPI()
+app.include_router(app_router)
+
+
 def main():
-    print("Hello from reply!")
+    pass
 
 
 if __name__ == "__main__":
