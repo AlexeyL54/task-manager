@@ -4,10 +4,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from database import Statuses
 
 
-DEFAULT_STATUSES = [
-    {"name": "Запланирована"},
+DEFAULT_STATUS = "Запланировано"
+
+
+STATUSES = [
+    {"name": DEFAULT_STATUS},
     {"name": "В работе"},
-    {"name": "Выполнена"},
+    {"name": "Выполнено"},
 ]
 
 
@@ -18,7 +21,7 @@ async def seed_styles(session: AsyncSession) -> None:
     if result.scalar_one_or_none() is not None:
         return
 
-    for item in DEFAULT_STATUSES:
+    for item in STATUSES:
         session.add(Statuses(name=item["name"]))
 
     await session.commit()
