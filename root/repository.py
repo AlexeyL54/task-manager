@@ -15,6 +15,7 @@ from schemas import (
     TaskCreate,
     TaskUpdate,
 )
+from seed import DEFAULT_STATUS
 
 
 class Repository:
@@ -93,6 +94,7 @@ class Repository:
             name=data.name,
             description=data.description,
             category_id=data.category_id,
+            status=DEFAULT_STATUS,
             created_at=datetime.now(),
             deadline=data.deadline,
         )
