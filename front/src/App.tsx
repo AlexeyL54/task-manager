@@ -8,6 +8,7 @@ import { DeleteTaskDialog } from '@/components/delete-task-dialog'
 import { ModeToggle } from '@/components/mode-toggle'
 import { TaskDialog } from '@/components/task-dialog'
 import { CategoryDialog } from '@/components/category-dialog'
+import { TaskFiltersPanel, type TaskFilters } from "@/components/task-filters"
 
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -15,12 +16,13 @@ import { ListFilter, Plus } from 'lucide-react'
 import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuContent } from '@/components/ui/dropdown-menu'
 
 import { api } from '@/api/api'
-import type { TaskGet, CategoryGet, StatusGet, TaskCreate, CategoryCreate } from '@/api/api'
+import type { TaskGet, CategoryGet, StatusGet, ReplyGet, TaskCreate, CategoryCreate } from '@/api/api'
 
-export function InputBasic() {
-  return <Input placeholder="Enter text" />
+const EMPTY_FILTERS: TaskFilters = {
+  categoryId: "all",
+  status: "all",
+  deadline: "all",
 }
-
 
 function App() {
   const [serverCategories, setServerCategories] = useState<CategoryGet[]>([])
@@ -38,6 +40,10 @@ function App() {
 
   const [search, setSearch] = useState("")
   const [debouncedSearch, setDebouncedSearch] = useState("")
+
+  const [draftFilters, setDraftFilters] = useState<TaskFilters>(EMPTY_FILTERS)
+  const [appliedFilters, setAppliedFilters] = useState<TaskFilters>(EMPTY_FILTERS)
+  const [filterOpen, setFilterOpen] = useState(false)
 
   function mapTasksToColumns(
     tasks: TaskGet[],
@@ -58,6 +64,7 @@ function App() {
         category:
           categories.find((category) => category.id === task.category_id)?.name ??
           "Без категории",
+        category_id: task.category_id,
         created_at: task.created_at,
         deadline: task.deadline ?? undefined,
       }
@@ -68,24 +75,73 @@ function App() {
     return columns
   }
 
+  function getLocalDateString(date = new Date()) {
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, "0")
+    const day = String(date.getDate()).padStart(2, "0")
+
+    return `${year}-${month}-${day}`
+  }
+
   const filteredColumns = useMemo(() => {
-    if (!debouncedSearch) return columns
+    const today = getLocalDateString()
+
+    const nextWeekDate = new Date()
+    nextWeekDate.setDate(nextWeekDate.getDate() + 7)
+    const nextWeek = getLocalDateString(nextWeekDate)
 
     return Object.fromEntries(
       Object.entries(columns).map(([status, tasks]) => [
         status,
         tasks.filter((task) => {
-          const title = task.title.toLocaleLowerCase()
-          const description = (task.description ?? "").toLocaleLowerCase()
+          // Фильтр по категории
+          const matchesCategory =
+            appliedFilters.categoryId === "all" ||
+            task.category_id === Number(appliedFilters.categoryId)
+
+          // Фильтр по статусу
+          const matchesStatus =
+            appliedFilters.status === "all" ||
+            status === appliedFilters.status
+
+          // Фильтр по сроку
+          const deadline = task.deadline ?? null
+
+          const matchesDeadline = (() => {
+            switch (appliedFilters.deadline) {
+              case "none":
+                return deadline === null
+              case "overdue":
+                return deadline !== null && deadline < today
+              case "today":
+                return deadline === today
+              case "next7":
+                return deadline !== null &&
+                  deadline >= today &&
+                  deadline <= nextWeek
+              default:
+                return true
+            }
+          })()
+
+          // Поиск выполняется только среди задач,
+          // прошедших фильтры
+          const query = debouncedSearch
+          const matchesSearch =
+            !query ||
+            task.title.toLocaleLowerCase().includes(query) ||
+            (task.description ?? "").toLocaleLowerCase().includes(query)
 
           return (
-            title.includes(debouncedSearch) ||
-            description.includes(debouncedSearch)
+            matchesCategory &&
+            matchesStatus &&
+            matchesDeadline &&
+            matchesSearch
           )
         }),
       ])
     )
-  }, [columns, debouncedSearch])
+  }, [columns, debouncedSearch, appliedFilters])
 
   async function reloadTasks() {
     const [tasks, categories, statuses] = await Promise.all([
@@ -172,6 +228,27 @@ function App() {
     }
   }
 
+  function handleFilterOpenChange(open: boolean) {
+    if (open) {
+      setDraftFilters(appliedFilters)
+    } else {
+      // Отменяем изменения, которые не были применены
+      setDraftFilters(appliedFilters)
+    }
+
+    setFilterOpen(open)
+  }
+
+  function handleApplyFilters() {
+    setAppliedFilters(draftFilters)
+    setFilterOpen(false)
+  }
+
+  function handleResetFilters() {
+    setDraftFilters(EMPTY_FILTERS)
+    setAppliedFilters(EMPTY_FILTERS)
+  }
+
   useEffect(() => {
     async function loadCategories() {
       try {
@@ -223,6 +300,19 @@ function App() {
                 onChange={(event) => setSearch(event.target.value)}
               />
 
+              <TaskFiltersPanel
+                categories={serverCategories}
+                statuses={serverStatuses.map((status) => status.name)}
+                draftFilters={draftFilters}
+                open={filterOpen}
+                appliedFilters={appliedFilters}
+                onOpenChange={handleFilterOpenChange}
+                onFiltersChange={setDraftFilters}
+                onApply={handleApplyFilters}
+                onReset={handleResetFilters}
+              />
+
+
               <DropdownMenu>
                 <DropdownMenuTrigger>
                   <Plus className="size-4" />
@@ -246,9 +336,6 @@ function App() {
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              <Button variant="outline" size="icon">
-                <ListFilter />
-              </Button>
               <ModeToggle />
 
             </div>
