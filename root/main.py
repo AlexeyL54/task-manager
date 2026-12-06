@@ -14,6 +14,7 @@ from database import Base
 
 
 from sync import sync_event, sync_worker
+from seed import seed_styles
 
 
 @asynccontextmanager
@@ -30,6 +31,10 @@ async def lifespan(app: FastAPI):
         engine,
         expire_on_commit=False,
     )
+
+    # Заполнить таблицу статусов начальными значениями
+    async with app.state.session_factory() as session:
+        await seed_styles(session)
 
     # Создать клиент сервиса reply
     reply_http_client = httpx.AsyncClient(
