@@ -288,9 +288,14 @@ function TaskColumn({
 interface AppKanbanProps {
   data: Record<string, Task[]>
   onTaskAction: (action: 'edit' | 'delete', task: Task) => void
+  onTaskMove: (task: Task, newStatus: string) => void
 }
 
-export function AppKanban({ data, onTaskAction }: AppKanbanProps) {
+export function AppKanban({
+  data,
+  onTaskAction,
+  onTaskMove,
+}: AppKanbanProps) {
   const [columns, setColumns] = useState<Record<string, Task[]>>(data)
 
   useEffect(() => {
@@ -304,10 +309,29 @@ export function AppKanban({ data, onTaskAction }: AppKanbanProps) {
     onTaskAction(action, task)
   }
 
+  const handleValueChange = (newColumns: Record<string, Task[]>) => {
+    const oldColumns = columns
+
+    setColumns(newColumns)
+
+    // Находим задачу, которая сменила колонку
+    for (const [newStatus, tasks] of Object.entries(newColumns)) {
+      for (const task of tasks) {
+        const oldStatus = Object.entries(oldColumns).find(
+          ([, oldTasks]) => oldTasks.some((item) => item.id === task.id)
+        )?.[0]
+
+        if (oldStatus && oldStatus !== newStatus) {
+          onTaskMove(task, newStatus)
+        }
+      }
+    }
+  }
+
   return (
     <Kanban
       value={columns}
-      onValueChange={setColumns}
+      onValueChange={handleValueChange}
       getItemValue={(item) => item.id}
     >
       <KanbanBoard className="grid auto-rows-fr grid-cols-1 md:grid-cols-3 gap-4">
@@ -346,4 +370,3 @@ export function AppKanban({ data, onTaskAction }: AppKanbanProps) {
     </Kanban>
   )
 }
-

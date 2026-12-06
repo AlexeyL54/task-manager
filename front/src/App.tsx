@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import './App.css'
 
 import { ThemeProvider } from "@/components/theme-provider"
@@ -36,6 +36,9 @@ function App() {
   const [taskToDelete, setTaskToDelete] = useState<TaskGet | null>(null)
   const [categoryDialogIsOpen, setCategoryDialogIsOpen] = useState(false)
 
+  const [search, setSearch] = useState("")
+  const [debouncedSearch, setDebouncedSearch] = useState("")
+
   function mapTasksToColumns(
     tasks: TaskGet[],
     categories: CategoryGet[],
@@ -65,6 +68,25 @@ function App() {
     return columns
   }
 
+  const filteredColumns = useMemo(() => {
+    if (!debouncedSearch) return columns
+
+    return Object.fromEntries(
+      Object.entries(columns).map(([status, tasks]) => [
+        status,
+        tasks.filter((task) => {
+          const title = task.title.toLocaleLowerCase()
+          const description = (task.description ?? "").toLocaleLowerCase()
+
+          return (
+            title.includes(debouncedSearch) ||
+            description.includes(debouncedSearch)
+          )
+        }),
+      ])
+    )
+  }, [columns, debouncedSearch])
+
   async function reloadTasks() {
     const [tasks, categories, statuses] = await Promise.all([
       api.getTasks(),
@@ -72,12 +94,11 @@ function App() {
       api.getStatuses(),
     ])
 
-    console.log("Tasks:", tasks)
-    console.log("Categories:", categories)
-    console.log("Statuses:", statuses)
-
     const mapped = mapTasksToColumns(tasks, categories, statuses)
-    console.log("Mapped columns:", mapped)
+
+    setServerTasks(tasks)
+    setServerCategories(categories)
+    setColumns(mapped)
   }
 
   async function handleSaveTask(data: TaskCreate) {
@@ -122,6 +143,25 @@ function App() {
     }
   }
 
+  async function handleTaskMove(task: Task, newStatus: string) {
+    try {
+      const serverTask = serverTasks.find(
+        (item) => String(item.id) === task.id
+      )
+
+      if (!serverTask) return
+
+      await api.updateTask(serverTask.id, {
+        status: newStatus,
+      })
+
+      await reloadTasks()
+    } catch (error) {
+      console.error("Error while updating task status:", error)
+      await reloadTasks()
+    }
+  }
+
   async function handleCreateCategory(data: CategoryCreate) {
     try {
       await api.createCategory(data)
@@ -161,6 +201,13 @@ function App() {
     loadCategories()
   }, [])
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim().toLocaleLowerCase())
+    }, 300)
+
+    return () => clearTimeout(timer)
+  }, [search])
 
   return (
     <>
@@ -169,7 +216,12 @@ function App() {
           <div className="pt-4 ...">
             <div className="flex justify-end">
 
-              <Input placeholder="Type to search..." className="mx-84 ..." />
+              <Input
+                placeholder="Поиск задач..."
+                className="mx-84 ..."
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
 
               <DropdownMenu>
                 <DropdownMenuTrigger>
@@ -203,8 +255,9 @@ function App() {
             <div className="pt-4 ...">
 
               <AppKanban
-                data={columns}
+                data={filteredColumns}
                 onTaskAction={handleTaskAction}
+                onTaskMove={handleTaskMove}
               />
 
               <TaskDialog
