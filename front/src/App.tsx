@@ -13,7 +13,20 @@ import { TaskFiltersPanel, type TaskFilters } from "@/components/task-filters"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { ListFilter, Plus } from 'lucide-react'
-import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuContent } from '@/components/ui/dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuContent
+} from '@/components/ui/dropdown-menu'
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 import { api } from '@/api/api'
 import type { TaskGet, CategoryGet, StatusGet, ReplyGet, TaskCreate, CategoryCreate } from '@/api/api'
@@ -23,6 +36,13 @@ const EMPTY_FILTERS: TaskFilters = {
   status: "all",
   deadline: "all",
 }
+
+type SortOption =
+  | "default"
+  | "created-newest"
+  | "created-oldest"
+  | "deadline-soonest"
+  | "deadline-latest"
 
 function App() {
   const [serverCategories, setServerCategories] = useState<CategoryGet[]>([])
@@ -44,6 +64,8 @@ function App() {
   const [draftFilters, setDraftFilters] = useState<TaskFilters>(EMPTY_FILTERS)
   const [appliedFilters, setAppliedFilters] = useState<TaskFilters>(EMPTY_FILTERS)
   const [filterOpen, setFilterOpen] = useState(false)
+
+  const [sortOption, setSortOption] = useState<SortOption>("default")
 
   function mapTasksToColumns(
     tasks: TaskGet[],
@@ -91,9 +113,8 @@ function App() {
     const nextWeek = getLocalDateString(nextWeekDate)
 
     return Object.fromEntries(
-      Object.entries(columns).map(([status, tasks]) => [
-        status,
-        tasks.filter((task) => {
+      Object.entries(columns).map(([status, tasks]) => {
+        const filteredTasks = tasks.filter((task) => {
           // Фильтр по категории
           const matchesCategory =
             appliedFilters.categoryId === "all" ||
@@ -111,22 +132,28 @@ function App() {
             switch (appliedFilters.deadline) {
               case "none":
                 return deadline === null
+
               case "overdue":
                 return deadline !== null && deadline < today
+
               case "today":
                 return deadline === today
+
               case "next7":
-                return deadline !== null &&
+                return (
+                  deadline !== null &&
                   deadline >= today &&
                   deadline <= nextWeek
+                )
+
               default:
                 return true
             }
           })()
 
-          // Поиск выполняется только среди задач,
-          // прошедших фильтры
+          // Поиск по названию и описанию
           const query = debouncedSearch
+
           const matchesSearch =
             !query ||
             task.title.toLocaleLowerCase().includes(query) ||
@@ -138,10 +165,46 @@ function App() {
             matchesDeadline &&
             matchesSearch
           )
-        }),
-      ])
+        })
+
+        // Сортировка внутри каждой колонки
+        return [status, sortTasks(filteredTasks, sortOption)]
+      })
     )
-  }, [columns, debouncedSearch, appliedFilters])
+  }, [columns, debouncedSearch, appliedFilters, sortOption])
+
+  function sortTasks(tasks: Task[], sortOption: SortOption): Task[] {
+    const result = [...tasks]
+
+    switch (sortOption) {
+      case "created-newest":
+        return result.sort((a, b) =>
+          b.created_at.localeCompare(a.created_at)
+        )
+
+      case "created-oldest":
+        return result.sort((a, b) =>
+          a.created_at.localeCompare(b.created_at)
+        )
+
+      case "deadline-soonest":
+        return result.sort((a, b) => {
+          if (!a.deadline) return 1
+          if (!b.deadline) return -1
+          return a.deadline.localeCompare(b.deadline)
+        })
+
+      case "deadline-latest":
+        return result.sort((a, b) => {
+          if (!a.deadline) return 1
+          if (!b.deadline) return -1
+          return b.deadline.localeCompare(a.deadline)
+        })
+
+      default:
+        return result
+    }
+  }
 
   async function reloadTasks() {
     const [tasks, categories, statuses] = await Promise.all([
@@ -312,6 +375,21 @@ function App() {
                 onReset={handleResetFilters}
               />
 
+              <Select
+                value={sortOption}
+                onValueChange={(value) => setSortOption(value as SortOption)}
+              >
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Сортировка" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="default">Без сортировки</SelectItem>
+                  <SelectItem value="created-newest">Сначала новые</SelectItem>
+                  <SelectItem value="created-oldest">Сначала старые</SelectItem>
+                  <SelectItem value="deadline-soonest">Ближайший срок</SelectItem>
+                  <SelectItem value="deadline-latest">Дальний срок</SelectItem>
+                </SelectContent>
+              </Select>
 
               <DropdownMenu>
                 <DropdownMenuTrigger>
