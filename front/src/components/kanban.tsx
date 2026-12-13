@@ -33,6 +33,7 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card"
+import type { ReplyGet } from "@/api/api"
 
 export interface Task {
   id: string
@@ -224,6 +225,7 @@ function TaskCard({
 
 interface TaskColumnProps extends Omit<ComponentProps<typeof KanbanColumn>, "children"> {
   tasks: Task[]
+  amount: number,
   isOverlay?: boolean
   onActionClick?: (action: 'edit' | 'delete', task: Task) => void
 }
@@ -231,6 +233,7 @@ interface TaskColumnProps extends Omit<ComponentProps<typeof KanbanColumn>, "chi
 function TaskColumn({
   value,
   tasks,
+  amount,
   isOverlay,
   onActionClick,
   ...props
@@ -244,7 +247,7 @@ function TaskColumn({
               {COLUMN_TITLES[value] || value}
             </span>
             <Badge variant="outline" className="font-normal bg-background">
-              {tasks.length}
+              {amount}
             </Badge>
           </div>
 
@@ -288,12 +291,14 @@ function TaskColumn({
 
 interface AppKanbanProps {
   data: Record<string, Task[]>
+  report: ReplyGet[],
   onTaskAction: (action: 'edit' | 'delete', task: Task) => void
   onTaskMove: (task: Task, newStatus: string) => void
 }
 
 export function AppKanban({
   data,
+  report,
   onTaskAction,
   onTaskMove,
 }: AppKanbanProps) {
@@ -341,6 +346,7 @@ export function AppKanban({
             key={columnValue}
             value={columnValue}
             tasks={tasks}
+            amount={report.find((item) => item.status_name === columnValue)?.amount ?? 0}
             onActionClick={handleTaskAction}
           />
         ))}
@@ -354,6 +360,7 @@ export function AppKanban({
               <TaskColumn
                 value={String(value)}
                 tasks={tasks}
+                amount={report.find((item) => item.status_name === value)?.amount ?? 0}
                 isOverlay
               />
             )

@@ -38,17 +38,15 @@ const EMPTY_FILTERS: TaskFilters = {
 }
 
 type SortOption =
-  | "default"
-  | "created-newest"
-  | "created-oldest"
-  | "deadline-soonest"
-  | "deadline-latest"
+  | "Без сортировки"
+  | "Сначала новые"
+  | "Сначала старые"
 
 function App() {
   const [serverCategories, setServerCategories] = useState<CategoryGet[]>([])
   const [serverStatuses, setServerStatuses] = useState<StatusGet[]>([])
-  const [serverReplies, setServerReplies] = useState<ReplyGet[]>([])
   const [columns, setColumns] = useState<Record<string, Task[]>>({})
+  const [report, setReport] = useState<ReplyGet[]>([])
 
   const [serverTasks, setServerTasks] = useState<TaskGet[]>([])
   const [selectedTask, setSelectedTask] = useState<TaskGet | null>(null)
@@ -65,7 +63,7 @@ function App() {
   const [appliedFilters, setAppliedFilters] = useState<TaskFilters>(EMPTY_FILTERS)
   const [filterOpen, setFilterOpen] = useState(false)
 
-  const [sortOption, setSortOption] = useState<SortOption>("default")
+  const [sortOption, setSortOption] = useState<SortOption>("Без сортировки")
 
   function mapTasksToColumns(
     tasks: TaskGet[],
@@ -177,40 +175,27 @@ function App() {
     const result = [...tasks]
 
     switch (sortOption) {
-      case "created-newest":
+      case "Сначала новые":
         return result.sort((a, b) =>
           b.created_at.localeCompare(a.created_at)
         )
 
-      case "created-oldest":
+      case "Сначала старые":
         return result.sort((a, b) =>
           a.created_at.localeCompare(b.created_at)
         )
 
-      case "deadline-soonest":
-        return result.sort((a, b) => {
-          if (!a.deadline) return 1
-          if (!b.deadline) return -1
-          return a.deadline.localeCompare(b.deadline)
-        })
-
-      case "deadline-latest":
-        return result.sort((a, b) => {
-          if (!a.deadline) return 1
-          if (!b.deadline) return -1
-          return b.deadline.localeCompare(a.deadline)
-        })
-
-      default:
+      case "Без сортировки":
         return result
     }
   }
 
   async function reloadTasks() {
-    const [tasks, categories, statuses] = await Promise.all([
+    const [tasks, categories, statuses, reply] = await Promise.all([
       api.getTasks(),
       api.getCategories(),
       api.getStatuses(),
+      api.getReply(),
     ])
 
     const mapped = mapTasksToColumns(tasks, categories, statuses)
@@ -218,6 +203,7 @@ function App() {
     setServerTasks(tasks)
     setServerCategories(categories)
     setColumns(mapped)
+    setReport(reply)
   }
 
   async function handleSaveTask(data: TaskCreate) {
@@ -325,14 +311,17 @@ function App() {
 
     async function loadTasks(categories: CategoryGet[]) {
       try {
-        const [tasks, statuses] = await Promise.all([
+        const [tasks, statuses, reply] = await Promise.all([
           api.getTasks(),
           api.getStatuses(),
+          api.getReply(),
         ])
         console.log("Statuses from API:", statuses)
         console.log("Columns before rendering:", mapTasksToColumns(tasks, categories, statuses))
         setServerTasks(tasks)
+        setServerStatuses(statuses)
         setColumns(mapTasksToColumns(tasks, categories, statuses))
+        setReport(reply)
       } catch (error) {
         console.error("Error while loading tasks:", error)
       }
@@ -358,7 +347,6 @@ function App() {
 
               <Input
                 placeholder="Поиск задач..."
-                className="mx-84 ..."
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
@@ -383,11 +371,9 @@ function App() {
                   <SelectValue placeholder="Сортировка" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="default">Без сортировки</SelectItem>
-                  <SelectItem value="created-newest">Сначала новые</SelectItem>
-                  <SelectItem value="created-oldest">Сначала старые</SelectItem>
-                  <SelectItem value="deadline-soonest">Ближайший срок</SelectItem>
-                  <SelectItem value="deadline-latest">Дальний срок</SelectItem>
+                  <SelectItem value="Без сортировки">Без сортировки</SelectItem>
+                  <SelectItem value="Сначала новые">Сначала новые</SelectItem>
+                  <SelectItem value="Сначала старые">Сначала старые</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -421,6 +407,7 @@ function App() {
 
               <AppKanban
                 data={filteredColumns}
+                report={report}
                 onTaskAction={handleTaskAction}
                 onTaskMove={handleTaskMove}
               />
