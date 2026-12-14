@@ -33,7 +33,7 @@ class CategoryAlreadyExists(AppError):
 
 
 class CategoryInUse(AppError):
-    status_code = status.HTTP_409_CONFLICT,
+    status_code = status.HTTP_409_CONFLICT
     details = "Category is used by existing tasks!"
 
 

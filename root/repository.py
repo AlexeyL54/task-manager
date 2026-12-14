@@ -5,8 +5,9 @@ from shared.schemas import TaskGet
 
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.exc import IntegrityError
 
-from errors import CategoryNotFound, FetchFromDatabaseFailed, TaskNotFound, CategoryInUse
+from errors import CategoryNotFound, FetchFromDatabaseFailed, TaskNotFound, CategoryInUse, CategoryAlreadyExists
 from schemas import (
     CategoryCreate,
     CategoryGet,
@@ -118,9 +119,14 @@ class Repository:
         new_category = Categories(name=data.name, description=data.description)
 
         self.session.add(new_category)
-        await self.session.flush()
-        new_category_id = new_category.id
-        await self.session.commit()
+
+        try:
+            await self.session.flush()
+            new_category_id = new_category.id
+            await self.session.commit()
+        except IntegrityError:
+            await self.session.rollback()
+            raise CategoryAlreadyExists
 
         return new_category_id
 
