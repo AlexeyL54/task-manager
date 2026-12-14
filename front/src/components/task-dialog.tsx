@@ -135,8 +135,13 @@ export function TaskDialog({
                 onValueChange={(value) => setCategoryId(value ?? "")}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Выберите категорию" />
+                  <SelectValue>
+                    {categories.find(
+                      (category) => String(category.id) === categoryId
+                    )?.name ?? "Выберите категорию"}
+                  </SelectValue>
                 </SelectTrigger>
+
                 <SelectContent>
                   {categories.map((category) => (
                     <SelectItem

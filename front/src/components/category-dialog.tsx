@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import type { CategoryCreate } from "@/api/api"
+import type { CategoryCreate, CategoryGet } from "@/api/api"
 
 import {
   Dialog,
@@ -16,39 +16,67 @@ import { Button } from "@/components/ui/button"
 interface CategoryDialogProps {
   isOpen: boolean
   onOpenChange: (open: boolean) => void
-  onConfirm: (data: CategoryCreate) => Promise<void>
+  category: CategoryGet | null
+  onConfirm: (data: CategoryCreate, categoryId: number | null) => Promise<void>
 }
 
 export function CategoryDialog({
   isOpen,
   onOpenChange,
+  category,
   onConfirm,
 }: CategoryDialogProps) {
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [isSaving, setIsSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const isEditing = category !== null
 
   useEffect(() => {
     if (isOpen) {
-      setName("")
-      setDescription("")
+      setName(category?.name ?? "")
+      setDescription(category?.description ?? "")
+      setError(null)
     }
-  }, [isOpen])
+  }, [isOpen, category])
+
+  function normalizeCategoryName(value: string): string {
+    const trimmed = value.trim()
+    if (!trimmed) return ""
+
+    return (
+      trimmed[0].toLocaleUpperCase() +
+      trimmed.slice(1).toLocaleLowerCase()
+    )
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
-    const trimmedName = name.trim()
-    if (!trimmedName) return
+    const normalizedName = normalizeCategoryName(name)
+    if (!normalizedName) return
 
     setIsSaving(true)
+    setError(null)
 
     try {
-      await onConfirm({
-        name: trimmedName,
-        description: description.trim() || null,
-      })
+      await onConfirm(
+        {
+          name: normalizedName,
+          description: description.trim() || null,
+        },
+        category?.id ?? null
+      )
       onOpenChange(false)
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : isEditing
+            ? "Не удалось изменить категорию"
+            : "Не удалось создать категорию"
+      )
     } finally {
       setIsSaving(false)
     }
@@ -58,7 +86,9 @@ export function CategoryDialog({
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Создать категорию</DialogTitle>
+          <DialogTitle>
+            {isEditing ? "Редактировать категорию" : "Создать категорию"}
+          </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -69,7 +99,7 @@ export function CategoryDialog({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Например, Работа"
-              maxLength={64}
+              maxLength={32}
               required
             />
           </div>
@@ -84,16 +114,28 @@ export function CategoryDialog({
             />
           </div>
 
+          {error && (
+            <p className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
+              disabled={isSaving}
             >
               Отмена
             </Button>
+
             <Button type="submit" disabled={!name.trim() || isSaving}>
-              {isSaving ? "Создание..." : "Создать"}
+              {isSaving
+                ? "Сохранение..."
+                : isEditing
+                  ? "Сохранить"
+                  : "Создать"}
             </Button>
           </DialogFooter>
         </form>
@@ -101,4 +143,3 @@ export function CategoryDialog({
     </Dialog>
   )
 }
-

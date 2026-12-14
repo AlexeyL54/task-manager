@@ -86,7 +86,13 @@ export function TaskFiltersPanel({
               onValueChange={(value) => updateFilter("categoryId", value)}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Любая категория" />
+                <SelectValue>
+                  {draftFilters.categoryId === "all"
+                    ? "Все категории"
+                    : categories.find(
+                      (category) => String(category.id) === draftFilters.categoryId
+                    )?.name ?? "Все категории"}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Все категории</SelectItem>
@@ -106,7 +112,11 @@ export function TaskFiltersPanel({
               onValueChange={(value) => updateFilter("status", value)}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Любой статус" />
+                <SelectValue>
+                  {draftFilters.status === "all"
+                    ? "Все статусы"
+                    : draftFilters.status}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Все статусы</SelectItem>
@@ -126,7 +136,15 @@ export function TaskFiltersPanel({
               onValueChange={(value) => updateFilter("deadline", value)}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Любой срок" />
+                <SelectValue>
+                  {{
+                    all: "Любой срок",
+                    none: "Без срока",
+                    overdue: "Просроченные",
+                    today: "На сегодня",
+                    next7: "Ближайшие 7 дней",
+                  }[draftFilters.deadline] ?? "Любой срок"}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Любой срок</SelectItem>

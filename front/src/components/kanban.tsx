@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react"
 import type { ComponentProps } from "react"
+
+import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Badge } from "@/components/reui/badge"
 import {
   Kanban,
@@ -88,14 +91,13 @@ function TaskCard({
           {!isOverlay && (
 
             <DropdownMenu>
-              <DropdownMenuTrigger>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-6 w-6 shrink-0 -mt-1 -mr-1 opacity-60 hover:opacity-100 transition-opacity"
-                >
-                  <EllipsisVertical className="size-4" />
-                </Button>
+              <DropdownMenuTrigger
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "icon" }),
+                  "h-6 w-6 shrink-0 -mt-1 -mr-1 opacity-60 hover:opacity-100 transition-opacity"
+                )}
+              >
+                <EllipsisVertical className="size-4" />
               </DropdownMenuTrigger>
 
               <DropdownMenuContent align="end" className="w-40">
@@ -140,7 +142,7 @@ function TaskCard({
 
   const hoverCardContent = (
     <div className="space-y-3">
-      <div className="space-y-1">
+      <div className="space-y-1 min-w-0 whitespace-normal [overflow-wrap:anywhere] font-medium">
         <h4 className="text-sm font-semibold leading-none">{task.title}</h4>
       </div>
 

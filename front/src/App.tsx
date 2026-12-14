@@ -1,6 +1,8 @@
 import { useEffect, useState, useMemo } from 'react'
 import './App.css'
 
+import { cn } from "@/lib/utils"
+
 import { ThemeProvider } from "@/components/theme-provider"
 import { AppKanban } from '@/components/kanban'
 import type { Task } from '@/components/kanban'
@@ -8,11 +10,14 @@ import { DeleteTaskDialog } from '@/components/delete-task-dialog'
 import { ModeToggle } from '@/components/mode-toggle'
 import { TaskDialog } from '@/components/task-dialog'
 import { CategoryDialog } from '@/components/category-dialog'
+import { SelectCategoryDialog } from "@/components/select-category-dialog"
+import { DeleteCategoryDialog } from '@/components/delete-category-dialog'
 import { TaskFiltersPanel, type TaskFilters } from "@/components/task-filters"
 
+import { buttonVariants } from "@/components/ui/button"
+import { Button } from '@/components/ui/button'
 import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
-import { ListFilter, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuItem,
@@ -64,6 +69,11 @@ function App() {
   const [filterOpen, setFilterOpen] = useState(false)
 
   const [sortOption, setSortOption] = useState<SortOption>("Без сортировки")
+
+  const [deleteCategoryDialogIsOpen, setDeleteCategoryDialogIsOpen] = useState(false)
+  const [selectCategoryToDeleteIsOpen, setSelectCategoryToDeleteIsOpen] = useState(false)
+  const [editCategoryDialogIsOpen, setEditCategoryDialogIsOpen] = useState(false)
+  const [selectedCategory, setSelectedCategory] = useState<CategoryGet | null>(null)
 
   function mapTasksToColumns(
     tasks: TaskGet[],
@@ -267,12 +277,20 @@ function App() {
     }
   }
 
-  async function handleCreateCategory(data: CategoryCreate) {
+  async function handleSaveCategory(
+    data: CategoryCreate,
+    categoryId: number | null
+  ) {
     try {
-      await api.createCategory(data)
+      if (categoryId !== null) {
+        await api.updateCategory(categoryId, data)
+      } else {
+        await api.createCategory(data)
+      }
+
       await reloadTasks()
     } catch (error) {
-      console.error("Error creating category:", error)
+      console.error("Error saving category:", error)
       throw error
     }
   }
@@ -296,6 +314,12 @@ function App() {
   function handleResetFilters() {
     setDraftFilters(EMPTY_FILTERS)
     setAppliedFilters(EMPTY_FILTERS)
+  }
+
+  async function handleDeleteCategory(categoryId: number) {
+    await api.deleteCategory(categoryId)
+    await reloadTasks()
+    setSelectedCategory(null)
   }
 
   useEffect(() => {
@@ -343,7 +367,7 @@ function App() {
       <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
         <div className="px-4 ...">
           <div className="pt-4 ...">
-            <div className="flex justify-end">
+            <div className="flex justify-end gap-2">
 
               <Input
                 placeholder="Поиск задач..."
@@ -377,26 +401,48 @@ function App() {
                 </SelectContent>
               </Select>
 
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => {
+                  setSelectedTask(null)
+                  setTaskDialogIsOpen(true)
+                }}
+              >
+                <Plus className="size-4" />
+              </Button>
+
               <DropdownMenu>
-                <DropdownMenuTrigger>
-                  <Plus className="size-4" />
+                <DropdownMenuTrigger
+                  className={cn(buttonVariants({ variant: "outline" }), "w-auto min-w-[110px]")}
+                >
+                  Категории
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent align="end" className="w-40">
                   <DropdownMenuItem
-                    onClick={() => {
-                      setSelectedTask(null)
-                      setTaskDialogIsOpen(true)
-                    }}
+                    disabled={serverCategories.length === 0}
+                    onClick={() => setEditCategoryDialogIsOpen(true)}
                   >
-                    Создать задачу
+                    Редактировать
                   </DropdownMenuItem>
 
                   <DropdownMenuItem
-                    onClick={() => setCategoryDialogIsOpen(true)}
+                    onClick={() => {
+                      setSelectedCategory(null)
+                      setCategoryDialogIsOpen(true)
+                    }}
                   >
-                    Создать категорию
+                    Создать
                   </DropdownMenuItem>
+
+                  <DropdownMenuItem
+                    disabled={serverCategories.length === 0}
+                    onClick={() => setDeleteCategoryDialogIsOpen(true)}
+                  >
+                    Удалить
+                  </DropdownMenuItem>
+
                 </DropdownMenuContent>
               </DropdownMenu>
 
@@ -432,8 +478,33 @@ function App() {
 
               <CategoryDialog
                 isOpen={categoryDialogIsOpen}
-                onOpenChange={setCategoryDialogIsOpen}
-                onConfirm={handleCreateCategory}
+                onOpenChange={(open) => {
+                  setCategoryDialogIsOpen(open)
+                  if (!open) setSelectedCategory(null)
+                }}
+                category={selectedCategory}
+                onConfirm={handleSaveCategory}
+              />
+
+              <SelectCategoryDialog
+                isOpen={editCategoryDialogIsOpen}
+                onOpenChange={setEditCategoryDialogIsOpen}
+                categories={serverCategories}
+                onSelect={(category) => {
+                  setSelectedCategory(category)
+                  setEditCategoryDialogIsOpen(false)
+                  setCategoryDialogIsOpen(true)
+                }}
+              />
+
+              <DeleteCategoryDialog
+                isOpen={deleteCategoryDialogIsOpen}
+                onOpenChange={(open) => {
+                  setDeleteCategoryDialogIsOpen(open)
+                  if (!open) setSelectedCategory(null)
+                }}
+                categories={serverCategories}
+                onConfirm={handleDeleteCategory}
               />
 
             </div>
