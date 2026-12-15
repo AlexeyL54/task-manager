@@ -111,8 +111,8 @@ volumes:
 
 | Переменная | Описание | Значение по умолчанию |
 |------------|----------|-----------------------|
-| DATABASE_URL | URL базы данных | "sqlite+aiosqlite:///tasks.db" | 
-| REPLY_SERVICE_URL | URL сервиса отчетов | "http://127.0.0.1:8001" |
+| DATABASE_URL | URL базы данных | sqlite+aiosqlite:///tasks.db | 
+| REPLY_SERVICE_URL | URL сервиса отчетов | http://127.0.0.1:8001 |
 
 ## API
 
@@ -162,10 +162,4 @@ Frontend:
 cd front
 npm install
 npm run dev
-```
-
-Для production-сборки frontend:
-
-```bash
-npm run build
 ```
