@@ -1,0 +1,19 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+src/components/examples
+
+*.db
+*.sqlite
+*.sqlite3
+
+*.pdf
+*.typ

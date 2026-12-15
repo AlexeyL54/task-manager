@@ -52,7 +52,10 @@ export function DeleteCategoryDialog({
             <DialogTitle>Удалить категорию</DialogTitle>
           </DialogHeader>
 
-          <Select value={categoryId} onValueChange={setCategoryId}>
+          <Select
+            value={categoryId}
+            onValueChange={(value) => setCategoryId(value ?? "")}
+          >
             <SelectTrigger className="w-[95%]">
               <SelectValue>
                 {selectedCategory?.name ?? "Выберите категорию"}

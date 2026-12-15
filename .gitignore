@@ -1,2 +1,6 @@
 *.db
 *.env
+*.venv
+*.pdf
+*.typ
+img/

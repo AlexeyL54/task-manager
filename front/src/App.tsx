@@ -71,7 +71,6 @@ function App() {
   const [sortOption, setSortOption] = useState<SortOption>("Без сортировки")
 
   const [deleteCategoryDialogIsOpen, setDeleteCategoryDialogIsOpen] = useState(false)
-  const [selectCategoryToDeleteIsOpen, setSelectCategoryToDeleteIsOpen] = useState(false)
   const [editCategoryDialogIsOpen, setEditCategoryDialogIsOpen] = useState(false)
   const [selectedCategory, setSelectedCategory] = useState<CategoryGet | null>(null)
 
