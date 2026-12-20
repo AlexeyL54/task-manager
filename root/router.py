@@ -236,4 +236,3 @@ async def delete_category(
     repo = Repository(session)
     await repo.delete_category(category_id=category_id)
     request_sync()
-

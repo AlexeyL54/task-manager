@@ -14,7 +14,13 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 
-from errors import CategoryNotFound, FetchFromDatabaseFailed, TaskNotFound, CategoryInUse, CategoryAlreadyExists
+from errors import (
+    CategoryNotFound,
+    FetchFromDatabaseFailed,
+    TaskNotFound,
+    CategoryInUse,
+    CategoryAlreadyExists,
+)
 from schemas import (
     CategoryCreate,
     CategoryGet,
@@ -112,11 +118,7 @@ class Repository:
             bool: True, если существует хотя бы одна задача,
                 связанная с категорией, иначе False.
         """
-        stmt = (
-            select(Tasks.id)
-            .where(Tasks.category_id == category_id)
-            .limit(1)
-        )
+        stmt = select(Tasks.id).where(Tasks.category_id == category_id).limit(1)
         result = await self.session.scalar(stmt)
         return result is not None
 
