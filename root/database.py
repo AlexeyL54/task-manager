@@ -1,16 +1,28 @@
-from datetime import datetime, date
-from enum import unique
+"""Модуль содержит декларативные модели SQLAlchemy для базы данных менеджера задач.
 
-from sqlalchemy import ForeignKey, Index, text
+Определяет таблицы категорий, статусов и задач, а также связи между ними.
+"""
+
+from datetime import datetime, date
+
+from sqlalchemy import ForeignKey
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
 class Base(DeclarativeBase):
+    """Базовый класс для всех моделей базы данных."""
+
     pass
 
 
 class Categories(Base):
-    """Таблица категорий"""
+    """Модель категорий задач.
+
+    Attributes:
+        id (int): Уникальный идентификатор категории. Первичный ключ.
+        name (str): Название категории. Должно быть уникальным.
+        description (str | None): Описание категории. Может отсутствовать.
+    """
 
     __tablename__ = "categories"
 
@@ -20,7 +32,12 @@ class Categories(Base):
 
 
 class Statuses(Base):
-    """Таблица статусов"""
+    """Модель статусов задач.
+
+    Attributes:
+        name (str): Название статуса. Первичный ключ таблицы.
+            Используется в качестве внешнего ключа в таблице tasks.
+    """
 
     __tablename__ = "statuses"
 
@@ -28,7 +45,20 @@ class Statuses(Base):
 
 
 class Tasks(Base):
-    """Таблица задач"""
+    """Модель задач.
+
+    Attributes:
+        id (int): Уникальный идентификатор задачи. Первичный ключ.
+        name (str): Название задачи.
+        description (str | None): Подробное описание задачи.
+            Может отсутствовать.
+        category_id (int): Идентификатор категории, к которой относится
+            задача. Внешний ключ таблицы categories.
+        status (str): Статус задачи. Внешний ключ таблицы statuses.
+        created_at (datetime): Дата и время создания задачи.
+        deadline (date | None): Срок выполнения задачи.
+            Может отсутствовать.
+    """
 
     __tablename__ = "tasks"
 

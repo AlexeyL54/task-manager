@@ -1,3 +1,11 @@
+"""Модуль обработки ошибок приложения.
+
+Содержит пользовательские классы исключений для обработки ошибок
+основного сервиса и взаимодействия с сервисом отчётов, а также функции
+для преобразования исключений в HTTP-ответы и регистрации обработчика
+исключений в приложении FastAPI.
+"""
+
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
@@ -58,6 +66,17 @@ class ReplyError(AppError):
 
 
 async def exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Обработать исключение и сформировать HTTP-ответ.
+
+    Args:
+        request (Request): Объект HTTP-запроса, вызвавшего исключение.
+        exc (Exception): Перехваченное исключение, которое необходимо
+            обработать.
+
+    Returns:
+        JSONResponse: HTTP-ответ в формате JSON, содержащий описание
+            ошибки и соответствующий HTTP-статус.
+    """
     if not isinstance(exc, AppError):
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -68,4 +87,13 @@ async def exception_handler(request: Request, exc: Exception) -> JSONResponse:
 
 
 def register_exception_handler(app: FastAPI) -> None:
+    """Зарегистрировать обработчик пользовательских исключений FastAPI.
+
+    Args:
+        app (FastAPI): Экземпляр приложения FastAPI,
+            в котором необходимо зарегистрировать обработчик.
+
+    Returns:
+        None: Функция ничего не возвращает.
+    """
     app.add_exception_handler(AppError, exception_handler)

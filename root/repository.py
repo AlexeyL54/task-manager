@@ -1,3 +1,10 @@
+"""Модуль репозитория для работы с данными менеджера задач.
+
+Содержит класс Repository, реализующий асинхронные операции получения,
+создания, обновления и удаления задач, категорий и статусов
+с использованием SQLAlchemy и асинхронной сессии базы данных.
+"""
+
 from datetime import datetime
 
 from database import Categories, Statuses, Tasks
@@ -20,14 +27,35 @@ from seed import DEFAULT_STATUS
 
 
 class Repository:
+    """Репозиторий для выполнения операций с данными базы данных.
+
+    Attributes:
+        session (AsyncSession): Асинхронная сессия SQLAlchemy,
+            используемая для выполнения запросов и управления
+            транзакциями базы данных.
+    """
+
     def __init__(self, session: AsyncSession) -> None:
+        """Инициализировать репозиторий.
+
+        Args:
+            session (AsyncSession): Асинхронная сессия SQLAlchemy
+                для взаимодействия с базой данных.
+
+        Returns:
+            None: Метод ничего не возвращает.
+        """
         self.session = session
 
     async def get_tasks(self) -> list[TaskGet]:
         """Получить все задачи, отсортированные по дате создания.
 
         Returns:
-            list[TaskGet]: Список задач.
+            list[TaskGet]: Список задач, отсортированных по дате создания.
+
+        Raises:
+            FetchFromDatabaseFailed: Если получение данных из базы
+                данных завершилось неудачно.
         """
         stmt = select(Tasks).order_by(Tasks.created_at)
         tasks = await self.session.scalars(stmt)
@@ -41,7 +69,12 @@ class Repository:
         """Получить все категории, отсортированные по ID.
 
         Returns:
-            list[CategoryGet]: Список категорий.
+            list[CategoryGet]: Список категорий, отсортированных
+                по идентификатору.
+
+        Raises:
+            FetchFromDatabaseFailed: Если получение данных из базы
+                данных завершилось неудачно.
         """
         stmt = select(Categories).order_by(Categories.id)
         categories = await self.session.scalars(stmt)
@@ -55,7 +88,11 @@ class Repository:
         """Получить все доступные статусы.
 
         Returns:
-            list[StatusGet]: Список статусов.
+            list[StatusGet]: Список доступных статусов.
+
+        Raises:
+            FetchFromDatabaseFailed: Если получение данных из базы
+                данных завершилось неудачно.
         """
         stmt = select(Statuses)
         statuses = await self.session.scalars(stmt)
@@ -66,13 +103,14 @@ class Repository:
         return [StatusGet.model_validate(status) for status in statuses]
 
     async def category_has_tasks(self, category_id: int) -> bool:
-        """Проверить, есть ли задачи, которые ссылаются на категорию
-        
+        """Проверить, есть ли задачи, которые ссылаются на категорию.
+
         Args:
-            category_id (int): ID категории
+            category_id (int): Идентификатор категории.
 
         Returns:
-            bool: True, если есть, иначе False
+            bool: True, если существует хотя бы одна задача,
+                связанная с категорией, иначе False.
         """
         stmt = (
             select(Tasks.id)
@@ -83,13 +121,15 @@ class Repository:
         return result is not None
 
     async def create_task(self, data: TaskCreate) -> int:
-        """Создать задачу.
+        """Создать новую задачу.
 
         Args:
-            data (TaskCreate): Данные новой задачи.
+            data (TaskCreate): Данные для создания новой задачи,
+                включая название, описание, идентификатор категории
+                и необязательный срок выполнения.
 
         Returns:
-            int: ID созданной задачи.
+            int: Идентификатор созданной задачи.
         """
         new_task = Tasks(
             name=data.name,
@@ -108,13 +148,18 @@ class Repository:
         return new_task_id
 
     async def create_category(self, data: CategoryCreate) -> int:
-        """Создать категорию.
+        """Создать новую категорию.
 
         Args:
-            data (CategoryCreate): Данные новой категории.
+            data (CategoryCreate): Данные для создания категории,
+                включая название и описание.
 
         Returns:
-            int: ID созданной категории.
+            int: Идентификатор созданной категории.
+
+        Raises:
+            CategoryAlreadyExists: Если категория с таким названием
+                уже существует в базе данных.
         """
         new_category = Categories(name=data.name, description=data.description)
 
@@ -135,10 +180,15 @@ class Repository:
 
         Args:
             data (TaskUpdate): Данные для обновления задачи.
-            task_id (int): ID задачи.
+                Изменяются только поля, переданные в объекте схемы.
+            task_id (int): Идентификатор задачи, которую необходимо обновить.
 
         Returns:
-            None
+            None: Метод ничего не возвращает.
+
+        Raises:
+            TaskNotFound: Если задача с указанным идентификатором
+                не найдена в базе данных.
         """
         values = data.model_dump(exclude_unset=True, exclude={"id"})
         stmt = (
@@ -159,10 +209,16 @@ class Repository:
 
         Args:
             data (CategoryUpdate): Данные для обновления категории.
-            category_id (int): ID категории.
+                Изменяются только поля, переданные в объекте схемы.
+            category_id (int): Идентификатор категории,
+                которую необходимо обновить.
 
         Returns:
-            None
+            None: Метод ничего не возвращает.
+
+        Raises:
+            CategoryNotFound: Если категория с указанным идентификатором
+                не найдена в базе данных.
         """
         values = data.model_dump(exclude_unset=True, exclude={"id"})
         stmt = (
@@ -182,10 +238,14 @@ class Repository:
         """Удалить задачу по ID.
 
         Args:
-            task_id (int): ID задачи.
+            task_id (int): Идентификатор задачи, которую необходимо удалить.
 
         Returns:
-            None
+            None: Метод ничего не возвращает.
+
+        Raises:
+            TaskNotFound: Если задача с указанным идентификатором
+                не найдена в базе данных.
         """
         task = await self.session.get(Tasks, task_id)
 
@@ -211,10 +271,16 @@ class Repository:
         """Удалить категорию по ID.
 
         Args:
-            category_id (int): ID категории.
+            category_id (int): Идентификатор категории,
+                которую необходимо удалить.
 
         Returns:
-            None
+            None: Метод ничего не возвращает.
+
+        Raises:
+            CategoryNotFound: Если категория с указанным идентификатором
+                не найдена в базе данных.
+            CategoryInUse: Если с категорией связана хотя бы одна задача.
         """
         category = await self.session.get(Categories, category_id)
 

@@ -1,3 +1,10 @@
+"""Модуль маршрутизации API основного сервиса менеджера задач.
+
+Содержит HTTP-эндпоинты для получения, создания, обновления и удаления
+задач и категорий, получения списка статусов, а также взаимодействия
+с отдельным сервисом отчётов.
+"""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, status
@@ -29,10 +36,11 @@ async def get_tasks(session: SessionDep) -> list[TaskGet]:
     """Получить список всех задач.
 
     Args:
-        session: Асинхронная сессия базы данных.
+        session (AsyncSession): Асинхронная сессия базы данных,
+            предоставляемая через зависимость FastAPI.
 
     Returns:
-        Список задач.
+        list[TaskGet]: Список всех задач в формате схемы TaskGet.
     """
     repo = Repository(session)
     return await repo.get_tasks()
@@ -43,10 +51,12 @@ async def get_reply(reply_client: ReplyClientDep) -> list[ReplyGet]:
     """Получить отчёт с количеством задач по статусам.
 
     Args:
-        reply_client: Клиент сервиса отчётов.
+        reply_client (ReplyClient): HTTP-клиент для взаимодействия
+            с сервисом отчётов.
 
     Returns:
-        Список статусов с количеством задач для каждого.
+        list[ReplyGet]: Список объектов отчёта, содержащих количество
+            задач для каждого статуса.
     """
     return await reply_client.get_reply()
 
@@ -56,10 +66,11 @@ async def get_categories(session: SessionDep) -> list[CategoryGet]:
     """Получить список всех категорий.
 
     Args:
-        session: Асинхронная сессия базы данных.
+        session (AsyncSession): Асинхронная сессия базы данных,
+            предоставляемая через зависимость FastAPI.
 
     Returns:
-        Список категорий.
+        list[CategoryGet]: Список категорий в формате схемы CategoryGet.
     """
     repo = Repository(session)
     return await repo.get_categories()
@@ -70,10 +81,11 @@ async def get_statuses(session: SessionDep) -> list[StatusGet]:
     """Получить список доступных статусов.
 
     Args:
-        session: Асинхронная сессия базы данных.
+        session (AsyncSession): Асинхронная сессия базы данных,
+            предоставляемая через зависимость FastAPI.
 
     Returns:
-        Список статусов.
+        list[StatusGet]: Список доступных статусов в формате схемы StatusGet.
     """
     repo = Repository(session)
     return await repo.get_statuses()
@@ -84,11 +96,13 @@ async def create_task(task: TaskCreate, session: SessionDep) -> int:
     """Создать задачу и запросить обновление отчёта.
 
     Args:
-        task: Данные для создания задачи.
-        session: Асинхронная сессия базы данных.
+        task (TaskCreate): Данные для создания задачи, включая её название,
+            описание, категорию и необязательный срок выполнения.
+        session (AsyncSession): Асинхронная сессия базы данных,
+            предоставляемая через зависимость FastAPI.
 
     Returns:
-        ID созданной задачи.
+        int: Идентификатор созданной задачи.
     """
     repo = Repository(session)
     new_task_id = await repo.create_task(task)
@@ -101,11 +115,13 @@ async def create_category(category: CategoryCreate, session: SessionDep) -> int:
     """Создать новую категорию.
 
     Args:
-        category: Данные для создания категории.
-        session: Асинхронная сессия базы данных.
+        category (CategoryCreate): Данные для создания категории,
+            включая название и описание.
+        session (AsyncSession): Асинхронная сессия базы данных,
+            предоставляемая через зависимость FastAPI.
 
     Returns:
-        ID созданной категории.
+        int: Идентификатор созданной категории.
     """
     repo = Repository(session)
     return await repo.create_category(category)
@@ -120,12 +136,15 @@ async def update_task(
     """Обновить задачу и запросить обновление отчёта.
 
     Args:
-        task_id: ID задачи для обновления.
-        data: Новые данные задачи.
-        session: Асинхронная сессия базы данных.
+        task_id (int): Положительный идентификатор задачи,
+            которую необходимо обновить.
+        data (TaskUpdate): Новые данные задачи. Содержит поля,
+            предназначенные для изменения.
+        session (AsyncSession): Асинхронная сессия базы данных,
+            предоставляемая через зависимость FastAPI.
 
     Returns:
-        Ничего не возвращает.
+        None: Метод ничего не возвращает.
     """
     repo = Repository(session)
     await repo.update_task(task_id=task_id, data=data)
@@ -143,12 +162,15 @@ async def update_category(
     """Обновить данные категории.
 
     Args:
-        category_id: ID категории для обновления.
-        data: Новые данные категории.
-        session: Асинхронная сессия базы данных.
+        category_id (int): Положительный идентификатор категории,
+            которую необходимо обновить.
+        data (CategoryUpdate): Новые данные категории,
+            содержащие изменяемые поля.
+        session (AsyncSession): Асинхронная сессия базы данных,
+            предоставляемая через зависимость FastAPI.
 
     Returns:
-        Ничего не возвращает.
+        None: Метод ничего не возвращает.
     """
     repo = Repository(session)
     await repo.update_category(category_id=category_id, data=data)
@@ -163,11 +185,13 @@ async def delete_task(
     """Удалить задачу и запросить обновление отчёта.
 
     Args:
-        task_id: ID задачи для удаления.
-        session: Асинхронная сессия базы данных.
+        task_id (int): Положительный идентификатор задачи,
+            которую необходимо удалить.
+        session (AsyncSession): Асинхронная сессия базы данных,
+            предоставляемая через зависимость FastAPI.
 
     Returns:
-        Ничего не возвращает.
+        None: Метод ничего не возвращает.
     """
     repo = Repository(session)
     await repo.delete_task(task_id=task_id)
@@ -179,10 +203,11 @@ async def delete_all_tasks(session: SessionDep) -> int:
     """Удалить все задачи и запросить обновление отчёта.
 
     Args:
-        session: Асинхронная сессия базы данных.
+        session (AsyncSession): Асинхронная сессия базы данных,
+            предоставляемая через зависимость FastAPI.
 
     Returns:
-        Количество удалённых задач.
+        int: Количество удалённых задач.
     """
     repo = Repository(session)
     deleted_total = await repo.delete_all_tasks()
@@ -200,12 +225,15 @@ async def delete_category(
     """Удалить категорию вместе со связанными задачами.
 
     Args:
-        category_id: ID категории для удаления.
-        session: Асинхронная сессия базы данных.
+        category_id (int): Положительный идентификатор категории,
+            которую необходимо удалить.
+        session (AsyncSession): Асинхронная сессия базы данных,
+            предоставляемая через зависимость FastAPI.
 
     Returns:
-        Ничего не возвращает.
+        None: Метод ничего не возвращает.
     """
     repo = Repository(session)
     await repo.delete_category(category_id=category_id)
     request_sync()
+

@@ -1,3 +1,12 @@
+"""Модуль инициализации и запуска основного сервиса.
+
+Настраивает жизненный цикл приложения: подключение к базе данных,
+создание фабрики асинхронных сессий, заполнение начальными данными,
+инициализацию HTTP-клиента сервиса отчётов и запуск фонового процесса
+синхронизации. Также регистрирует эндпоинты, обработчики исключений
+и middleware для обработки CORS.
+"""
+
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,6 +28,15 @@ from seed import seed_styles
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Управлять жизненным циклом основного FastAPI-приложения.
+
+    Args:
+        app (FastAPI): Экземпляр основного FastAPI-приложения,
+            состояние которого используется для хранения общих ресурсов.
+
+    Yields:
+        None: Передаёт управление приложению на время его работы.
+    """
     # Создать подключение к БД
     engine = create_async_engine(settings.database_url, echo=False)
     app.state.engine = engine
@@ -76,6 +94,7 @@ app.add_middleware(
 
 
 def main():
+    """Точка входа для запуска основного модуля."""
     pass
 
 

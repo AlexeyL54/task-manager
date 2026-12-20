@@ -1,3 +1,8 @@
+"""Модуль инициализации и запуска сервиса отчетов.
+
+Регистрирует эндпоинты.
+"""
+
 from fastapi import FastAPI
 
 from router import router as app_router
