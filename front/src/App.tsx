@@ -33,8 +33,11 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
+import { Toaster } from "@/components/ui/sonner"
+
 import { api } from '@/api/api'
 import type { TaskGet, CategoryGet, StatusGet, ReplyGet, TaskCreate, CategoryCreate } from '@/api/api'
+import { toast } from 'sonner'
 
 const EMPTY_FILTERS: TaskFilters = {
   categoryId: "all",
@@ -200,19 +203,27 @@ function App() {
   }
 
   async function reloadTasks() {
-    const [tasks, categories, statuses, reply] = await Promise.all([
+    const [tasks, categories, statuses] = await Promise.all([
       api.getTasks(),
       api.getCategories(),
       api.getStatuses(),
-      api.getReply(),
     ])
 
     const mapped = mapTasksToColumns(tasks, categories, statuses)
 
     setServerTasks(tasks)
     setServerCategories(categories)
+    setServerStatuses(statuses)
     setColumns(mapped)
-    setReport(reply)
+
+    try {
+      const reply = await api.getReply()
+      setReport(reply)
+    } catch (error) {
+      console.error("Error loading statistics:", error)
+      toast.error("Не удалось получить статистику!")
+      setReport([])
+    }
   }
 
   async function handleSaveTask(data: TaskCreate) {
@@ -334,19 +345,28 @@ function App() {
 
     async function loadTasks(categories: CategoryGet[]) {
       try {
-        const [tasks, statuses, reply] = await Promise.all([
+        const [tasks, statuses] = await Promise.all([
           api.getTasks(),
           api.getStatuses(),
-          api.getReply(),
         ])
-        console.log("Statuses from API:", statuses)
-        console.log("Columns before rendering:", mapTasksToColumns(tasks, categories, statuses))
+
+        const mapped = mapTasksToColumns(tasks, categories, statuses)
+
         setServerTasks(tasks)
         setServerStatuses(statuses)
-        setColumns(mapTasksToColumns(tasks, categories, statuses))
-        setReport(reply)
+        setColumns(mapped)
+
+        try {
+          const reply = await api.getReply()
+          setReport(reply)
+        } catch (error) {
+          console.error("Error loading statistics:", error)
+          toast.error("Не удалось получить статистику!")
+          setReport([])
+        }
       } catch (error) {
         console.error("Error while loading tasks:", error)
+        toast.error("Не удалось загрузить задачи!")
       }
     }
 
@@ -364,6 +384,7 @@ function App() {
   return (
     <>
       <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+        <Toaster />
         <div className="px-4 ...">
           <div className="pt-4 ...">
             <div className="flex justify-end gap-2">
