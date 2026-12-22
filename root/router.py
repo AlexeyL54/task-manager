@@ -12,7 +12,6 @@ from shared.schemas import ReplyGet, TaskGet
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from client import ReplyClient
-from sync import request_sync
 from deps import get_reply_client, get_session
 from repository import Repository
 from schemas import (
@@ -47,10 +46,12 @@ async def get_tasks(session: SessionDep) -> list[TaskGet]:
 
 
 @router.get("/tasks/reply")
-async def get_reply(reply_client: ReplyClientDep) -> list[ReplyGet]:
+async def get_reply(session: SessionDep, reply_client: ReplyClientDep) -> list[ReplyGet]:
     """Получить отчёт с количеством задач по статусам.
 
     Args:
+        session (AsyncSession): Асинхронная сессия базы данных,
+            предоставляемая через зависимость FastAPI.
         reply_client (ReplyClient): HTTP-клиент для взаимодействия
             с сервисом отчётов.
 
@@ -58,7 +59,9 @@ async def get_reply(reply_client: ReplyClientDep) -> list[ReplyGet]:
         list[ReplyGet]: Список объектов отчёта, содержащих количество
             задач для каждого статуса.
     """
-    return await reply_client.get_reply()
+    repo = Repository(session)
+    tasks = await repo.get_tasks()
+    return await reply_client.get_reply(tasks)
 
 
 @router.get("/categories")
@@ -93,7 +96,7 @@ async def get_statuses(session: SessionDep) -> list[StatusGet]:
 
 @router.post("/tasks/create")
 async def create_task(task: TaskCreate, session: SessionDep) -> int:
-    """Создать задачу и запросить обновление отчёта.
+    """Создать задачу.
 
     Args:
         task (TaskCreate): Данные для создания задачи, включая её название,
@@ -106,7 +109,6 @@ async def create_task(task: TaskCreate, session: SessionDep) -> int:
     """
     repo = Repository(session)
     new_task_id = await repo.create_task(task)
-    request_sync()
     return new_task_id
 
 
@@ -133,7 +135,7 @@ async def update_task(
     data: TaskUpdate,
     session: SessionDep,
 ) -> None:
-    """Обновить задачу и запросить обновление отчёта.
+    """Обновить задачу.
 
     Args:
         task_id (int): Положительный идентификатор задачи,
@@ -148,7 +150,6 @@ async def update_task(
     """
     repo = Repository(session)
     await repo.update_task(task_id=task_id, data=data)
-    request_sync()
 
 
 @router.patch(
@@ -174,7 +175,6 @@ async def update_category(
     """
     repo = Repository(session)
     await repo.update_category(category_id=category_id, data=data)
-    request_sync()
 
 
 @router.delete("/tasks/delete/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -182,7 +182,7 @@ async def delete_task(
     task_id: Annotated[int, Path(gt=0)],
     session: SessionDep,
 ) -> None:
-    """Удалить задачу и запросить обновление отчёта.
+    """Удалить задачу.
 
     Args:
         task_id (int): Положительный идентификатор задачи,
@@ -195,12 +195,11 @@ async def delete_task(
     """
     repo = Repository(session)
     await repo.delete_task(task_id=task_id)
-    request_sync()
 
 
 @router.delete("/tasks/clear")
 async def delete_all_tasks(session: SessionDep) -> int:
-    """Удалить все задачи и запросить обновление отчёта.
+    """Удалить все задачи.
 
     Args:
         session (AsyncSession): Асинхронная сессия базы данных,
@@ -211,7 +210,6 @@ async def delete_all_tasks(session: SessionDep) -> int:
     """
     repo = Repository(session)
     deleted_total = await repo.delete_all_tasks()
-    request_sync()
     return deleted_total
 
 
@@ -235,4 +233,3 @@ async def delete_category(
     """
     repo = Repository(session)
     await repo.delete_category(category_id=category_id)
-    request_sync()

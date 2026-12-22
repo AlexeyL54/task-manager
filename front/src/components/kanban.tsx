@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react"
 import type { ComponentProps } from "react"
+import type { KanbanCommitMeta } from "@/components/reui/kanban"
 
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -318,21 +319,23 @@ export function AppKanban({
   }
 
   const handleValueChange = (newColumns: Record<string, Task[]>) => {
-    const oldColumns = columns
-
     setColumns(newColumns)
+  }
 
-    // Находим задачу, которая сменила колонку
-    for (const [newStatus, tasks] of Object.entries(newColumns)) {
-      for (const task of tasks) {
-        const oldStatus = Object.entries(oldColumns).find(
-          ([, oldTasks]) => oldTasks.some((item) => item.id === task.id)
-        )?.[0]
+  const handleValueCommit = (
+    newColumns: Record<string, Task[]>,
+    meta: KanbanCommitMeta<Task>
+  ) => {
+    if (meta.kind !== "item") return
 
-        if (oldStatus && oldStatus !== newStatus) {
-          onTaskMove(task, newStatus)
-        }
-      }
+    if (meta.activeContainer === meta.overContainer) return
+
+    const task = newColumns[meta.overContainer].find(
+      (item) => item.id === String(meta.event.active.id)
+    )
+
+    if (task) {
+      onTaskMove(task, meta.overContainer)
     }
   }
 
@@ -340,6 +343,8 @@ export function AppKanban({
     <Kanban
       value={columns}
       onValueChange={handleValueChange}
+      onValueCommit={handleValueCommit}
+      restoreOnCancel
       getItemValue={(item) => item.id}
     >
       <KanbanBoard className="grid auto-rows-fr grid-cols-1 md:grid-cols-3 gap-4">

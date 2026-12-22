@@ -31,8 +31,11 @@ class ReplyClient:
         """
         self.client = client
 
-    async def get_reply(self) -> list[ReplyGet]:
+    async def get_reply(self, tasks: list[TaskGet]) -> list[ReplyGet]:
         """Получить отчёт от сервиса reply.
+
+        Args:
+            tasks (TaskGet): Массив задач.
 
         Returns:
             list[ReplyGet]: Список объектов отчёта, содержащих
@@ -45,7 +48,7 @@ class ReplyClient:
                 с некорректным форматом данных.
         """
         try:
-            response = await self.client.get("/tasks/reply")
+            response = await self.client.post("/tasks/reply", json=[task.model_dump(mode="json") for task in tasks])
             response.raise_for_status()
         except httpx.TimeoutException as exc:
             raise ReplyReadError from exc

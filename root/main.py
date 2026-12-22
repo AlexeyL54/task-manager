@@ -11,7 +11,6 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import httpx
-import asyncio
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.ext.asyncio.session import async_sessionmaker
 
@@ -22,7 +21,6 @@ from config import settings
 from database import Base
 
 
-from sync import sync_event, sync_worker
 from seed import seed_styles
 
 
@@ -62,18 +60,9 @@ async def lifespan(app: FastAPI):
     reply_client = ReplyClient(reply_http_client)
     app.state.reply_client = reply_client
 
-    sync_event.set()
-    worker = asyncio.create_task(sync_worker(app.state.session_factory, reply_client))
-
     try:
         yield
     finally:
-        worker.cancel()
-        try:
-            await worker
-        except asyncio.CancelledError:
-            pass
-
         await reply_http_client.aclose()
         await engine.dispose()
 

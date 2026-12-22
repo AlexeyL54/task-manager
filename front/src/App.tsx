@@ -265,6 +265,7 @@ function App() {
       setTaskToDelete(null)
     } catch (error) {
       console.error('Error deleting task:', error)
+      toast.error("Не удалось удалить задачу!")
     }
   }
 
@@ -283,6 +284,7 @@ function App() {
       await reloadTasks()
     } catch (error) {
       console.error("Error while updating task status:", error)
+      toast.error("Не удалось обновить статус задачи!")
       await reloadTasks()
     }
   }
@@ -340,6 +342,7 @@ function App() {
         await loadTasks(categories)
       } catch (error) {
         console.error("Error while loading categories:", error)
+        toast.error("Не удалось загрузить категории!")
       }
     }
 
