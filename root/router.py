@@ -46,7 +46,9 @@ async def get_tasks(session: SessionDep) -> list[TaskGet]:
 
 
 @router.get("/tasks/reply")
-async def get_reply(session: SessionDep, reply_client: ReplyClientDep) -> list[ReplyGet]:
+async def get_reply(
+    session: SessionDep, reply_client: ReplyClientDep
+) -> list[ReplyGet]:
     """Получить отчёт с количеством задач по статусам.
 
     Args:

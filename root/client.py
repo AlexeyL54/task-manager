@@ -48,7 +48,9 @@ class ReplyClient:
                 с некорректным форматом данных.
         """
         try:
-            response = await self.client.post("/tasks/reply", json=[task.model_dump(mode="json") for task in tasks])
+            response = await self.client.post(
+                "/tasks/reply", json=[task.model_dump(mode="json") for task in tasks]
+            )
             response.raise_for_status()
         except httpx.TimeoutException as exc:
             raise ReplyReadError from exc
